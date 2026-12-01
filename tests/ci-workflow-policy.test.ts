@@ -48,7 +48,7 @@ describe("release workflow trust boundaries", () => {
 
   it("uses supported phase-isolated concurrency", () => {
     expect(cdWorkflow).toContain(
-      "group: npm-cd-${{ github.repository }}-${{ inputs.phase == 'publish'",
+      "group: npm-cd-${{ github.repository }}-${{ inputs.phase != 'prepare'",
     );
     expect(cdWorkflow).toContain("inputs.expected_commit_sha");
     expect(cdWorkflow).toContain("cancel-in-progress: false");
@@ -101,18 +101,15 @@ describe("release workflow trust boundaries", () => {
     }
   });
 
-  it("uses tokenless hosted OIDC and confines registration to the reviewed separate step", () => {
+  it("uses only tokenless hosted OIDC with no credential registration path", () => {
     expect(cdWorkflow).toContain("runs-on: ubuntu-latest");
     expect(cdWorkflow).toContain("environment: production");
     expect(cdWorkflow).toContain("id-token: write");
     expect(cdWorkflow).toContain("--provenance");
     expect(cdWorkflow).toContain("npm publish");
-    const name = "      - name: Register new package with standard npm credential\n";
-    const registration = cdWorkflow.split(name)[1]?.split("\n      - name:")[0];
-    expect(registration).toBeTruthy();
-    expect(cdWorkflow.replace(name + registration, "")).not.toContain("NPM_TOKEN");
-    expect(registration).toContain("if: steps.release.outputs.should_publish_npm == 'true' && inputs.first_publication");
-    expect(registration).toContain("node scripts/verify-first-publication.mjs");
+    expect(cdWorkflow).not.toMatch(/NPM_TOKEN|NPM_BOOTSTRAP|first_publication|_authToken/u);
+    expect(cdWorkflow.match(/npm publish /gu)).toHaveLength(1);
+    expect(cdWorkflow).toContain("GitHub OIDC is unavailable; refusing npm publication.");
     expect(existsSync(new URL("../.github/npm-first-publication.json", import.meta.url))).toBe(false);
     expect(cdWorkflow).not.toContain("NODE_AUTH_TOKEN");
     expect(npmConfig).not.toContain("_authToken");

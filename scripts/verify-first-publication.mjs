@@ -11,57 +11,16 @@ export function readFirstPublicationDescriptor(file = ".github/npm-first-publica
   } finally { closeSync(fd); }
 }
 
-function validDescriptor(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    && Object.keys(value).sort().join(",") === "packageName,repository,version"
-    && [value.repository, value.packageName, value.version].every(field => typeof field === "string")
-    && /^Plasius-LTD\/[a-z0-9][a-z0-9._-]{0,99}$/u.test(value.repository)
-    && value.packageName === `@plasius/${value.repository.slice("Plasius-LTD/".length)}`
-    && value.version.length <= 64
-    && /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/u.test(value.version);
+/** The legacy credential route is retired, even for previously valid enrollments. */
+export async function verifyFirstPublication() {
+  throw new Error("First-publication credential admission is retired; use the approved tokenless release workflow.");
 }
 
-/** One confirmed anonymous 404 is required; auth/network failures never mean absence. */
-export async function verifyFirstPublication(input, fetchRegistry = fetch) {
-  const descriptor = input?.descriptor;
-  if (
-    !validDescriptor(descriptor)
-    || input.repository !== descriptor.repository || input.packageName !== descriptor.packageName
-    || input.version !== descriptor.version || input.optIn !== "true" || input.credentialPresent !== true
-    || input.ref !== "refs/heads/main" || input.eventName !== "workflow_dispatch"
-    || input.workflowRef !== `${input.repository}/.github/workflows/cd.yml@refs/heads/main`
-    || !/^[0-9a-f]{40}$/u.test(input.expectedCommitSha ?? "")
-    || input.checkedOutSha !== input.expectedCommitSha || input.workflowSha !== input.expectedCommitSha
-  ) {
-    throw new Error("First-publication admission requires exact enrollment and main CD identity.");
-  }
-  const response = await fetchRegistry(`https://registry.npmjs.org/${input.packageName.replace("/", "%2f")}`, {
-    signal: AbortSignal.timeout(10_000), redirect: "error", headers: { accept: "application/json" },
-  });
-  if (response.status !== 404) {
-    throw new Error("First publication requires a confirmed absent package; existing packages require OIDC.");
-  }
-}
-
-/** Pass only credential presence to admission, and redact upstream/path error details. */
-export async function runFirstPublication(env = process.env, {
-  readDescriptor = readFirstPublicationDescriptor,
-  verify = verifyFirstPublication,
-  report = message => process.stderr.write(message),
-} = {}) {
-  try {
-    await verify({
-      descriptor: readDescriptor(),
-      repository: env.GITHUB_REPOSITORY, packageName: env.PACKAGE_NAME, version: env.PACKAGE_VERSION,
-      optIn: env.FIRST_PUBLICATION, credentialPresent: Boolean(env.NPM_TOKEN?.trim()),
-      ref: env.GITHUB_REF, workflowRef: env.GITHUB_WORKFLOW_REF, eventName: env.GITHUB_EVENT_NAME,
-      expectedCommitSha: env.EXPECTED_SHA, checkedOutSha: env.ACTUAL_SHA, workflowSha: env.GITHUB_SHA,
-    });
-    return 0;
-  } catch {
-    report("First-publication verification failed; check enrollment, exact main and registry absence.\n");
-    return 1;
-  }
+/** Compatibility entrypoint: never read credentials or invoke injected admission. */
+export async function runFirstPublication(...args) {
+  const report = args[1]?.report ?? (message => process.stderr.write(message));
+  report("First-publication verification failed; credential registration is retired.\n");
+  return 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

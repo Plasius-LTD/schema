@@ -18,13 +18,37 @@ const environment = { GITHUB_REPOSITORY: valid.repository, PACKAGE_NAME: valid.p
   GITHUB_REF: valid.ref, GITHUB_WORKFLOW_REF: valid.workflowRef, GITHUB_EVENT_NAME: valid.eventName,
   EXPECTED_SHA: sha, ACTUAL_SHA: sha, GITHUB_SHA: sha };
 
+describe("tokenless release requirements", () => {
+  it("refuses even a previously valid credential registration without contacting npm", async () => {
+    let requested = false;
+    await assert.rejects(verifyFirstPublication(valid, async () => { requested = true; return { status: 404 }; }), /retired/u);
+    assert.equal(requested, false);
+  });
+
+  it("has no credential or legacy opt-in publishing path", () => {
+    const cd = readFileSync(new URL("../.github/workflows/cd.yml", import.meta.url), "utf8");
+    assert.doesNotMatch(cd, /first_publication|NPM_TOKEN|NPM_BOOTSTRAP|NODE_AUTH_TOKEN|_authToken/u);
+    assert.equal((cd.match(/npm publish /gu) ?? []).length, 1);
+  });
+
+  it("builds pack artifacts with all validation but cannot enter publication", () => {
+    const cd = readFileSync(new URL("../.github/workflows/cd.yml", import.meta.url), "utf8");
+    assert.match(cd, /options:\n\s+- prepare\n\s+- publish\n\s+- pack/u);
+    assert.match(cd, /validate_and_pack:\n\s+if: inputs.phase == 'publish' \|\| inputs.phase == 'pack'\n\s+runs-on: ubuntu-latest/u);
+    assert.match(cd, /\n {2}publish:\n\s+if: inputs.phase == 'publish'\n\s+needs: validate_and_pack/u);
+    const validation = cd.split("\n  validate_and_pack:\n")[1].split("\n  publish:\n")[0];
+    assert.doesNotMatch(validation, /environment: production|id-token: write|contents: write|npm publish|gh release|git tag/u);
+    for (const gate of ["Enforce exact-main release identity", "Run validation", "Build immutable publication bundle", "Upload immutable package tarball"]) assert.ok(validation.includes(gate));
+  });
+});
+
 describe("shared first-registration admission", () => {
   for (const [name, version] of [["glob", "1.0.2"], ["learning-runtime", "0.1.2"],
     ["game-runtime", "0.1.0"], ["game-multiplayer", "0.1.0"], ["arcade-games", "0.1.0"]]) {
-    it(`registers only the exact enrolled ${name} after anonymous 404`, async () => {
+    it(`refuses the retired exact enrollment for ${name}, including an anonymous 404`, async () => {
       const enrollment = { repository: `${organization}/${name}`, packageName: `@plasius/${name}`, version };
       let requests = 0;
-      await verifyFirstPublication({ ...valid, ...enrollment, descriptor: enrollment,
+      await assert.rejects(verifyFirstPublication({ ...valid, ...enrollment, descriptor: enrollment,
         workflowRef: `${enrollment.repository}/.github/workflows/cd.yml@refs/heads/main` }, async (url, options) => {
         requests++;
         assert.equal(url, `https://registry.npmjs.org/@plasius%2f${name}`);
@@ -33,8 +57,8 @@ describe("shared first-registration admission", () => {
         assert.ok(options.signal instanceof AbortSignal);
         assert.equal(options.signal.aborted, false);
         return { status: 404 };
-      });
-      assert.equal(requests, 1);
+      }), /retired/u);
+      assert.equal(requests, 0);
     });
   }
 
@@ -57,18 +81,20 @@ describe("shared first-registration admission", () => {
       let requested = false;
       await assert.rejects(verifyFirstPublication({ ...valid, ...override }, async () => {
         requested = true; return { status: 404 };
-      }), /admission/u);
+      }), /retired/u);
       assert.equal(requested, false);
     });
   }
 
   for (const status of [200, 301, 302, 401, 403, 410, 429, 500, undefined]) {
     it(`refuses registry status ${status}`, async () => {
-      await assert.rejects(verifyFirstPublication(valid, async () => ({ status })), /confirmed absent/u);
+      let requested = false;
+      await assert.rejects(verifyFirstPublication(valid, async () => { requested = true; return { status }; }), /retired/u);
+      assert.equal(requested, false);
     });
   }
 
-  it("bounds requests and refuses network, redirect and timeout failures", async () => {
+  it("refuses before any network, redirect or timeout operation", async () => {
     const original = AbortSignal.timeout;
     const deadlines = [];
     AbortSignal.timeout = value => { deadlines.push(value); return original(value); };
@@ -76,7 +102,7 @@ describe("shared first-registration admission", () => {
       for (const error of [new TypeError("network"), new TypeError("redirect"), new DOMException("timeout", "TimeoutError")]) {
         await assert.rejects(verifyFirstPublication(valid, async () => { throw error; }));
       }
-      assert.deepEqual(deadlines, [10_000, 10_000, 10_000]);
+      assert.deepEqual(deadlines, []);
     } finally { AbortSignal.timeout = original; }
   });
 
@@ -99,23 +125,15 @@ describe("shared first-registration admission", () => {
     } finally { rmSync(directory, { recursive: true, force: true }); }
   });
 
-  it("passes credential presence only and redacts every failure", async () => {
-    let received;
+  it("refuses without reading credentials, descriptors or injected admission", async () => {
     const reports = [];
-    const options = { readDescriptor: () => descriptor, verify: async input => { received = input; },
-      report: message => reports.push(message) };
-    assert.equal(await runFirstPublication(environment, options), 0);
-    assert.deepEqual(received, valid);
-    assert.deepEqual(reports, []);
-    assert.equal(await runFirstPublication({ ...environment, NPM_TOKEN: "" }, options), 0);
-    assert.equal(received.credentialPresent, false);
-    assert.equal(await runFirstPublication({}, options), 0);
-    assert.equal(received.credentialPresent, false);
-    options.verify = async () => { throw new Error("synthetic private credential detail"); };
+    const forbidden = () => { throw new Error("synthetic private credential detail"); };
+    const env = new Proxy({}, { get: forbidden });
+    const options = { readDescriptor: forbidden, verify: forbidden, report: message => reports.push(message) };
+    assert.equal(await runFirstPublication(env, options), 1);
     assert.equal(await runFirstPublication(environment, options), 1);
-    options.readDescriptor = () => { throw new Error("synthetic private path detail"); };
-    assert.equal(await runFirstPublication(environment, options), 1);
-    assert.deepEqual(reports, Array(2).fill("First-publication verification failed; check enrollment, exact main and registry absence.\n"));
+    assert.equal(await runFirstPublication({}, options), 1);
+    assert.deepEqual(reports, Array(3).fill("First-publication verification failed; credential registration is retired.\n"));
   });
 
   it("actual CLI rejects an unenrolled package before network access", () => {
@@ -133,25 +151,24 @@ describe("shared first-registration admission", () => {
 });
 
 const workflow = readFileSync(new URL("../.github/workflows/cd.yml", import.meta.url), "utf8");
-const stepName = "      - name: Register new package with standard npm credential\n";
+const stepName = "      - name: Publish package through npm OIDC\n";
 const step = workflow.split(stepName)[1]?.split("\n      - name:")[0] ?? "";
 const body = step.split("        run: |\n")[1]?.split("\n").map(line => line.replace(/^ {10}/u, "")).join("\n");
 
 describe("shared registration workflow isolation", () => {
-  it("requires explicit default-off registration and confines NPM_TOKEN to one step", () => {
-    assert.match(workflow, /first_publication:\n\s+description:[^\n]+\n\s+required: false\n\s+type: boolean\n\s+default: false/u);
-    assert.ok(workflow.includes('FIRST_PUBLICATION: ${{ inputs.first_publication }}'));
-    assert.ok(workflow.includes('--arg first_publication "${FIRST_PUBLICATION}"'));
-    assert.ok(workflow.includes('"first_publication": $first_publication'));
-    assert.ok(workflow.includes("if: steps.release.outputs.should_publish_npm == 'true' && !inputs.first_publication"));
-    assert.ok(step.includes("if: steps.release.outputs.should_publish_npm == 'true' && inputs.first_publication"));
-    assert.ok(step.includes("NPM_TOKEN: ${{ secrets.NPM_TOKEN }}"));
+  it("allows only production OIDC and ignores runner owner-session configuration", () => {
+    assert.ok(step.includes("if: steps.release.outputs.should_publish_npm == 'true'"));
+    assert.ok(step.includes('NPM_CONFIG_USERCONFIG="${NPM_CONFIG_DIRECTORY}/user.npmrc"'));
+    assert.ok(step.includes('NPM_CONFIG_GLOBALCONFIG="${NPM_CONFIG_DIRECTORY}/global.npmrc"'));
+    assert.doesNotMatch(readFileSync(new URL("../.npmrc", import.meta.url), "utf8"), /_auth|password|username|token/iu);
     assert.doesNotMatch(step, /continue-on-error/u);
-    assert.doesNotMatch(workflow.replace(stepName + step, ""), /secrets\.NPM_TOKEN|_authToken|NPM_BOOTSTRAP/u);
+    assert.doesNotMatch(workflow, /first_publication|secrets\.NPM|_authToken|NODE_AUTH_TOKEN/u);
+    assert.match(workflow, /publish:\n\s+if: inputs.phase == 'publish'\n\s+needs: validate_and_pack\n\s+runs-on: ubuntu-latest\n\s+environment: production/u);
+    assert.match(workflow.split("\n  publish:\n")[1], /id-token: write/u);
   });
 
   for (const optIn of ["false", "true"]) {
-    it(`forwards explicit ${optIn} through the actual dispatch shell`, () => {
+    it(`never forwards obsolete opt-in ${optIn} through the actual dispatch shell`, () => {
       const dispatch = workflow.split("      - name: Dispatch exact-main publish run\n")[1]?.split("\n  validate_and_pack:")[0] ?? "";
       const script = dispatch.split("        run: |\n")[1]?.split("\n").map(line => line.replace(/^ {10}/u, "")).join("\n");
       assert.ok(script);
@@ -190,39 +207,41 @@ process.stdout.write(JSON.stringify(JSON.parse(expression)));
         } });
         assert.equal(result.status, 0, result.stderr);
         assert.deepEqual(JSON.parse(readFileSync(marker, "utf8")), { ref: "main", inputs: {
-          phase: "publish", bump: "none", preid: "", first_publication: optIn,
+          phase: "publish", bump: "none", preid: "",
           expected_commit_sha: sha, release_tag: "v1.0.2",
         } });
       } finally { rmSync(directory, { recursive: true, force: true }); }
     });
   }
 
-  for (const [guard, fetch, publish, remote, status, published] of [
-    ["0", "0", "0", sha, 0, true], ["0", "0", "17", sha, 17, true],
-    ["1", "0", "0", sha, 1, false], ["0", "1", "0", sha, 1, false],
-    ["0", "0", "0", "b".repeat(40), 1, false],
+  for (const [fetch, publish, remote, status, published] of [
+    ["0", "0", sha, 0, true], ["0", "17", sha, 17, true],
+    ["1", "0", sha, 1, false], ["0", "0", "b".repeat(40), 1, false],
   ]) {
-    it(`cleans credentials after guard=${guard}, fetch=${fetch}, publish=${publish}, main=${remote}`, () => {
-      assert.ok(body, "shared registration shell must exist");
-      const directory = mkdtempSync(join(tmpdir(), "first-publication-shell-"));
+    it(`preserves OIDC shell failure handling for fetch=${fetch}, publish=${publish}, main=${remote}`, () => {
+      assert.ok(body, "OIDC publish shell must exist");
+      const revalidation = workflow.split("      - name: Revalidate exact main immediately before npm publication\n")[1].split("\n      - name:")[0];
+      const revalidateBody = revalidation.split("        run: |\n")[1].split("\n").map(line => line.replace(/^ {10}/u, "")).join("\n");
+      const directory = mkdtempSync(join(tmpdir(), "tokenless-publication-shell-"));
       const marker = join(directory, "published");
       const mocks = `
-node() { [ "$1" = scripts/verify-first-publication.mjs ] || return 99; return "$GUARD_STATUS"; }
-git() { if [ "$1" = fetch ]; then return "$FETCH_STATUS"; elif [ "$1" = rev-parse ]; then if [ "$2" = HEAD ]; then printf '%s' "$EXPECTED_SHA"; else printf '%s' "$REMOTE_SHA"; fi; else return 99; fi; }
+git() { if [ "$1" = fetch ]; then return "$FETCH_STATUS"; elif [ "$1" = rev-parse ]; then printf '%s' "$REMOTE_SHA"; else return 99; fi; }
 npm() {
   [ "$1" = publish ] && [ "$2" = ./sealed.tgz ] && [ "$3" = --ignore-scripts ] || return 98
-  [ "$NPM_TOKEN" = synthetic-test-credential ] || return 97
-  [ "$(cat "$NPM_CONFIG_USERCONFIG")" = '//registry.npmjs.org/:_authToken=\${NPM_TOKEN}' ] || return 96
-  case "$(ls -l "$NPM_CONFIG_USERCONFIG")" in -rw-------*) ;; *) return 95 ;; esac
+  [ "$NPM_CONFIG_USERCONFIG" != "$NPM_CONFIG_GLOBALCONFIG" ] || return 96
+  [ -f "$NPM_CONFIG_USERCONFIG" ] && [ ! -s "$NPM_CONFIG_USERCONFIG" ] || return 95
+  [ -f "$NPM_CONFIG_GLOBALCONFIG" ] && [ ! -s "$NPM_CONFIG_GLOBALCONFIG" ] || return 94
+  command npm --version >/dev/null || return 93
   printf '%s' "$*" > "$PUBLISH_MARKER"
   return "$PUBLISH_STATUS"
 }
 `;
       try {
-        const result = spawnSync("bash", ["-c", mocks + body], { encoding: "utf8", env: {
-          ...process.env, RUNNER_TEMP: directory, EXPECTED_SHA: sha, REMOTE_SHA: remote,
-          GUARD_STATUS: guard, FETCH_STATUS: fetch, PUBLISH_STATUS: publish,
-          NPM_TOKEN: "synthetic-test-credential", TARBALL: "sealed.tgz", DIST_TAG: "latest", PUBLISH_MARKER: marker,
+        const result = spawnSync("bash", ["-c", mocks + revalidateBody + "\n" + body], { encoding: "utf8", env: {
+          PATH: process.env.PATH, EXPECTED_SHA: sha, REMOTE_SHA: remote,
+          FETCH_STATUS: fetch, PUBLISH_STATUS: publish, RUNNER_TEMP: directory,
+          ACTIONS_ID_TOKEN_REQUEST_URL: "https://synthetic.invalid/oidc", ACTIONS_ID_TOKEN_REQUEST_TOKEN: "synthetic-request",
+          TARBALL: "sealed.tgz", DIST_TAG: "latest", PUBLISH_MARKER: marker,
         } });
         assert.equal(result.status, status, result.stderr);
         assert.equal(existsSync(marker), published);
@@ -230,6 +249,26 @@ npm() {
         assert.deepEqual(readdirSync(directory).filter(name => name !== "published"), []);
         assert.doesNotMatch(result.stdout + result.stderr, /synthetic-test-credential/u);
       } finally { rmSync(directory, { recursive: true, force: true }); }
+    });
+  }
+
+  it("refuses obsolete enrollment even when the compatibility runner receives a successful verifier", async () => {
+    let called = false;
+    const reports = [];
+    assert.equal(await runFirstPublication(environment, { readDescriptor: () => descriptor,
+      verify: async () => { called = true; }, report: message => reports.push(message) }), 1);
+    assert.equal(called, false);
+    assert.equal(reports.length, 1);
+  });
+
+  for (const missing of ["ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"]) {
+    it(`refuses publication when ${missing} is unavailable`, () => {
+      const env = { PATH: process.env.PATH, ACTIONS_ID_TOKEN_REQUEST_URL: "https://synthetic.invalid/oidc", ACTIONS_ID_TOKEN_REQUEST_TOKEN: "synthetic-request" };
+      delete env[missing];
+      const result = spawnSync("bash", ["-c", 'npm() { echo "unexpected publish"; return 99; };\n' + body], { encoding: "utf8", env });
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /OIDC is unavailable/u);
     });
   }
 });
