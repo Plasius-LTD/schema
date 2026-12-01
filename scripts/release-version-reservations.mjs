@@ -17,6 +17,8 @@ function validVersion(value) {
   return !match[4] || match[4].split(".").every(part => !/^[0-9]+$/u.test(part) || /^(?:0|[1-9][0-9]*)$/u.test(part));
 }
 
+const versionIdentity = version => version.split("+", 1)[0];
+
 function validIdentity(value) {
   return record(value) && typeof value.packageName === "string" && value.packageName.length <= 214
     && /^@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/u.test(value.packageName)
@@ -32,12 +34,12 @@ export function validateVersionReservations(document, identity) {
   const versions = new Set();
   for (const item of document.reservations) {
     if (!keys(item, ["version", "reason", "stageId", "sourceCommit", "workflowRunId", "workflowRunAttempt", "artifactId", "sha256"])
-      || !validVersion(item.version) || versions.has(item.version) || item.reason !== "npm-staged-registration"
+      || !validVersion(item.version) || versions.has(versionIdentity(item.version)) || item.reason !== "npm-staged-registration"
       || typeof item.stageId !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(item.stageId)
       || typeof item.sourceCommit !== "string" || !/^[a-f0-9]{40}$/u.test(item.sourceCommit)
       || typeof item.sha256 !== "string" || !/^[a-f0-9]{64}$/u.test(item.sha256)
       || [item.workflowRunId, item.workflowRunAttempt, item.artifactId].some(value => !Number.isSafeInteger(value) || value <= 0)) throw new Error(INVALID);
-    versions.add(item.version);
+    versions.add(versionIdentity(item.version));
   }
   return [...versions];
 }
@@ -64,7 +66,7 @@ export function runReservationCommand(args, { file = DEFAULT_FILE, read = readVe
     const [command, packageName, version, repository] = args;
     const identity = { packageName, repository };
     if (args.length !== 4 || !["is-reserved", "assert-publishable"].includes(command) || !validIdentity(identity) || !validVersion(version)) throw new Error(INVALID);
-    const reserved = read(file, identity).includes(version);
+    const reserved = read(file, identity).includes(versionIdentity(version));
     if (command === "is-reserved") output(`${reserved}\n`);
     else if (reserved) throw new Error(INVALID);
     return 0;

@@ -28,7 +28,7 @@ function scratch(run) {
 test("accepts only a complete reservation for the exact package and repository", () => {
   assert.deepEqual(validateVersionReservations(descriptor, identity), ["0.1.0"]);
   assert.deepEqual(validateVersionReservations({ ...descriptor, reservations: [] }, identity), []);
-  assert.deepEqual(validateVersionReservations({ ...descriptor, reservations: [{ ...reservation, version: "1.2.3-beta.0+build.12" }] }, identity), ["1.2.3-beta.0+build.12"]);
+  assert.deepEqual(validateVersionReservations({ ...descriptor, reservations: [{ ...reservation, version: "1.2.3-beta.0+build.12" }] }, identity), ["1.2.3-beta.0"]);
 });
 
 for (const invalid of [null, [], {}, { ...descriptor, extra: true }, { ...descriptor, schemaVersion: 2 },
@@ -142,3 +142,18 @@ test("actual CLI rejects invalid input without exposing metadata", () => {
   assert.equal(result.status, 1); assert.equal(result.stdout, "");
   assert.equal(result.stderr, "npm version reservation check failed.\n");
 });
+
+
+test("uses npm's canonical version identity for build metadata and duplicate reservations", () => scratch(({ file }) => {
+  const aliased = { ...descriptor, reservations: [{ ...reservation, version: "0.1.0+build.1" }] };
+  assert.deepEqual(validateVersionReservations(aliased, identity), ["0.1.0"]);
+  assert.throws(() => validateVersionReservations({ ...descriptor, reservations: [reservation, { ...reservation, version: "0.1.0+build.2" }] }, identity));
+  writeFileSync(file, JSON.stringify(aliased));
+  for (const version of ["0.1.0", "0.1.0+build.1", "0.1.0+build.2"]) {
+    assert.equal(runReservationCommand(["assert-publishable", identity.packageName, version, identity.repository], { file, error: () => {} }), 1);
+    const output = [];
+    assert.equal(runReservationCommand(["is-reserved", identity.packageName, version, identity.repository], { file, output: line => output.push(line) }), 0);
+    assert.deepEqual(output, ["true\n"]);
+  }
+  assert.equal(runReservationCommand(["assert-publishable", identity.packageName, "0.1.0-beta.0+build.1", identity.repository], { file }), 0);
+}));

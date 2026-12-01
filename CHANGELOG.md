@@ -9,6 +9,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Compare reserved versions using npm’s canonical identity, rejecting build-metadata aliases and duplicate reservations (#95).
+
 ## [1.5.5] - 2026-12-01
 
 - Prevent prepared-release retries and direct publication from reusing reviewed npm staged-version reservations; retain normal unreserved retries (#95).
