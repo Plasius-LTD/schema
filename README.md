@@ -640,3 +640,14 @@ one-time interactive staging exception; it does not authorize local direct
 publication or a token fallback for any package. See the
 [tokenless release design](docs/design/tokenless-npm-publication.md) and
 [ADR-0017](docs/adrs/adr-0017-tokenless-publication-and-artifact-preparation.md).
+
+### Reserved npm versions
+
+The release template supports reviewed version reservations for a real npm staged
+registration. A reserved version cannot be retried or published, and `bump=none`
+refuses it. Normal preparation selects an unreserved version; later retries keep
+their usual behavior. Metadata records stage/source/artifact identity, grants no
+registry permission and contains no credentials. See the
+[reservation design](docs/design/npm-version-reservations.md) and
+[ADR 0018](docs/adrs/adr-0018-npm-version-reservations.md). Run
+`npm run test:version-reservations` for metadata and real-shell regressions.

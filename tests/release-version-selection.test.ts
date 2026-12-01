@@ -16,13 +16,15 @@ function selectVersion(tag: 'absent' | 'current' | 'older', bump = 'patch'): str
     if (tag === 'older') git('tag', 'v0.1.0');
     git('-c', 'user.name=Release fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'current source');
     if (tag === 'current') git('tag', 'v0.1.0');
+    mkdirSync(join(root, 'scripts'));
+    writeFileSync(join(root, 'scripts/release-version-reservations.mjs'), readFileSync(new URL('../scripts/release-version-reservations.mjs', import.meta.url)));
     const bin = join(root, 'bin'); mkdirSync(bin);
     writeFileSync(join(bin, 'npm'), '#!/bin/sh\ncase "$1" in view) exit 1;; version) exit 0;; *) exit 2;; esac\n', { mode: 0o755 });
     writeFileSync(join(bin, 'gh'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
     writeFileSync(join(root, 'CHANGELOG.md'), '## [Unreleased]\n\n- Security maintenance.\n\n## [0.1.0]\n\n- Initial release.\n');
     return execFileSync('bash', ['-euc', `${selection}\nprintf '\\nSELECTED=%s\\n' "$TARGET_VER"`], {
       cwd: root,
-      env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, TAG_PREFIX: 'v', CURRENT_VER: '0.1.0', NAME: '@plasius/schema', BUMP: bump, FILE: 'CHANGELOG.md', REGISTRY_VER: '', TAG_VER: tag === 'absent' ? '' : '0.1.0', PREID: '', PACKAGE_DIRECTORY: '.' },
+      env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, TAG_PREFIX: 'v', CURRENT_VER: '0.1.0', NAME: '@plasius/schema', GITHUB_REPOSITORY: 'example/schema', BUMP: bump, FILE: 'CHANGELOG.md', REGISTRY_VER: '', TAG_VER: tag === 'absent' ? '' : '0.1.0', PREID: '', PACKAGE_DIRECTORY: '.' },
       encoding: 'utf8',
     }).match(/SELECTED=([^\n]+)/)?.[1] ?? '';
   } finally { rmSync(root, { recursive: true, force: true }); }

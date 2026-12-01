@@ -9,6 +9,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Prevent prepared-release retries and direct publication from reusing reviewed npm staged-version reservations; retain normal unreserved retries (#95).
+
 ## [1.5.4] - 2026-12-01
 
 - Require tokenless npm publication and add verified artifact preparation to the
