@@ -15,3 +15,5 @@ Use strict, repository-reviewed stage/source/artifact reservation metadata, read
 ## Consequences
 
 This adds no token route, local publication or stage-promotion permission. Recorded versions remain protected after stage cleanup. All normal build, CI, version/changelog, artifact, provenance and production controls remain. Real-shell regressions cover both reserved and ordinary retry behavior. See the [design](../design/npm-version-reservations.md) for the metadata contract and operator evidence.
+
+Reservation comparison and duplicate detection use npm’s core/prerelease identity without build metadata, matching the registry’s version normalization.

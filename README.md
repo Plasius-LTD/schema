@@ -651,3 +651,5 @@ registry permission and contains no credentials. See the
 [reservation design](docs/design/npm-version-reservations.md) and
 [ADR 0018](docs/adrs/adr-0018-npm-version-reservations.md). Run
 `npm run test:version-reservations` for metadata and real-shell regressions.
+
+Reservation comparisons use npm’s core/prerelease identity, so build-metadata aliases cannot reuse a reserved version.

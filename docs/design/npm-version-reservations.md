@@ -31,3 +31,13 @@ The preparation and publish-validation workflows invoke this same helper. It is
 not part of the published runtime package and cannot contact npm or create a
 stage. Package-source and release metadata changes still require normal review,
 exact source/main CI and the approved OIDC production workflow.
+
+## Registry version identity
+
+npm normalizes a package's version with `semver.clean` before indexing the public
+registry record. Build metadata is excluded from that identity. Reservation
+lookup and duplicate detection must therefore compare the core/prerelease
+identity before `+`, while retaining the reviewed original metadata record.
+Tests cover base-versus-build aliases, duplicate aliases, distinct prereleases
+and the actual CLI. This correction remains within Task #95 and does not change
+version allocation, package runtime APIs or publication authority.
