@@ -16,3 +16,5 @@
 - [ADR-0014: Validate public release notes](./adr-0014-validate-public-release-notes.md)
 - [ADR-0015: Actor-free feedback review workflow contracts](./adr-0015-feedback-review-workflow-contracts.md)
 - [ADR-0016: Shared first package registration](./adr-0016-shared-first-package-registration.md)
+
+- [ADR-0017: Tokenless publication and artifact preparation](adr-0017-tokenless-publication-and-artifact-preparation.md)

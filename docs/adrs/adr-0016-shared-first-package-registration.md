@@ -1,5 +1,7 @@
 # ADR-0016: Shared first package registration
 
+> Superseded: stored-credential registration is retired by [the tokenless design](../design/tokenless-npm-publication.md) and ADR-0017. The historical procedure below must not be executed.
+
 Status: Accepted for implementation; publication remains subject to all release gates.
 Date: 2026-11-24
 Parent Feature: Plasius-LTD/plasius-ltd-site#1597

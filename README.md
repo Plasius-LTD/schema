@@ -628,13 +628,15 @@ release jobs and rechecks current main immediately before npm publication.
 A moved main or failed fetch stops publication without a token fallback. See
 [the template alignment design](docs/design/release-template-alignment.md).
 
-New packages can enroll for first registration through the same template with
-a reviewed `.github/npm-first-publication.json` specifying their exact
-`repository`, `packageName` and unused initial `version`. Schema has no enrollment
-and refuses this route. Explicit `first_publication: true` requires matching main
-CI, an absent registry package and the standard short-lived production `NPM_TOKEN`;
-only the isolated sealed-tarball step receives that credential. It never acts as
-an OIDC fallback. Remove enrollment after registration, configure the exact npm
-trusted publisher, verify an ordinary OIDC release, and retire the temporary
-credential. See [the registration design](docs/design/first-package-registration.md)
-and [ADR-0016](docs/adrs/adr-0016-shared-first-package-registration.md).
+All npm publication uses the trusted pipeline; stored publishing credentials and
+legacy enrollment are refused. The optional `pack` phase runs the same full
+validation on exact main in the read-only build job and produces immutable review artifacts
+without publishing, creating a release or allocating a version. Publishing uses
+distinct isolated empty npm configs and requires the GitHub OIDC environment.
+
+Existing packages require the exact repository/`cd.yml`/`production` Trusted
+Publisher and a verified ordinary release. Only Arcade has a separately approved
+one-time interactive staging exception; it does not authorize local direct
+publication or a token fallback for any package. See the
+[tokenless release design](docs/design/tokenless-npm-publication.md) and
+[ADR-0017](docs/adrs/adr-0017-tokenless-publication-and-artifact-preparation.md).

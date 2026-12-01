@@ -1,5 +1,7 @@
 # First package registration through the shared release template
 
+> Superseded: stored-credential registration is retired by [the tokenless design](../design/tokenless-npm-publication.md) and ADR-0017. The historical procedure below must not be executed.
+
 The owner requested publication of the five unregistered packages on 24 November
 2026: glob, game-runtime, game-multiplayer, arcade-games and learning-runtime.
 npm requires a package to exist before an owner can configure its trusted
