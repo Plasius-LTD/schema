@@ -21,3 +21,5 @@ coverage/
 **/certs/**/*-key.pem
 **/certs/**/*.key
 **/certs/**/*.p8
+
+/.version-reservations-lcov.info
