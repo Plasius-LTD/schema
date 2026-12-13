@@ -9,6 +9,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [1.5.8] - 2026-12-13
+
 - Refresh npm dependency lockfile to current supported stable versions (weekly maintenance, 2026-12-13).
 
 ## [1.5.7] - 2026-12-06
@@ -458,7 +460,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.7...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.8...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.0
 [1.0.13]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.13
 [1.0.17]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.17
@@ -507,3 +509,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.5.5]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.5
 [1.5.6]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.6
 [1.5.7]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.7
+[1.5.8]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.8
