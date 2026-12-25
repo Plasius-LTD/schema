@@ -610,4 +610,3 @@ test("sealed inventory accepts the reviewed tsup 9 declarations and rejects stal
   const staleRuntime = inventory.map((member) => member.replace("chunk-L2Y5UBWE", "chunk-GNL2RBO5"));
   assert.throws(() => verifier.verifyPackagePathInventory(staleRuntime), /exact allowlist/u);
 });
-
