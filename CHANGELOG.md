@@ -9,6 +9,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [1.5.9] - 2026-12-25
+
 - Run declared custom validators for typed object-array members after child
   defaults/validation, preserving indexed structured issues and ordinary arrays
   (#104).
@@ -464,7 +466,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.8...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.9...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.0
 [1.0.13]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.13
 [1.0.17]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.17
@@ -514,3 +516,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.5.6]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.6
 [1.5.7]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.7
 [1.5.8]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.8
+[1.5.9]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.9
