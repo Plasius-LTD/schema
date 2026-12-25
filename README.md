@@ -458,6 +458,7 @@ if (result.valid && result.errors.length == 0) {
 
 - Validation highlights:
   - Array item validators (e.g. `.pattern()`, `.min()`, `.max()`) run per element for primitive arrays.
+  - Object-array member `.validator(...)` checks run after that member's child defaults and type checks. Invalid children retain their own errors and do not reach the member invariant. Boolean, string and structured issues use the existing indexed member path (for example `values[1]`). See the [validation direction](docs/tdrs/tdr-0001-object-array-member-validators.md).
   - Arrays of refs validate nested ref shapes (defaults, required fields, and validators) when provided.
   - Ref fields enforce their declared `refType` during validation, catching mismatches early.
   - PII helpers recurse through nested objects/arrays/refs so encrypted/hashed/cleared fields are handled throughout the structure (including array items).
