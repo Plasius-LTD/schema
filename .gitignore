@@ -23,3 +23,5 @@ coverage/
 **/certs/**/*.p8
 
 /.version-reservations-lcov.info
+
+.privacy-lcov.info

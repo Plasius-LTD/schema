@@ -9,6 +9,10 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Run declared custom validators for typed object-array members after child
+  defaults/validation, preserving indexed structured issues and ordinary arrays
+  (#104).
+
 ## [1.5.8] - 2026-12-13
 
 - Refresh npm dependency lockfile to current supported stable versions (weekly maintenance, 2026-12-13).

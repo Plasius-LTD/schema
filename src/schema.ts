@@ -925,6 +925,7 @@ function validateArrayOfObjects(
 
   arr.forEach((item, idx) => {
     const itemParent = `${path}[${idx}]`;
+    const memberErrorCount = errors.length;
     const existingItem = Array.isArray(existing) ? existing[idx] : undefined;
     for (const [childKey, childDef] of Object.entries(itemShape) as [
       string,
@@ -999,6 +1000,12 @@ function validateArrayOfObjects(
         piiEnforcement,
         logger
       );
+    }
+
+    // Object-member invariants inspect typed children with their defaults applied.
+    // Do not call them with malformed child data or suppress checks on later members.
+    if (errors.length === memberErrorCount) {
+      runCustomValidator("", itemParent, item, itemDef, errors, issues);
     }
   });
 }
