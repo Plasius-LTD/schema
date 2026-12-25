@@ -22,6 +22,9 @@ from the normal main cd.yml / production OIDC workflow.
 
 The runtime change produces a different content-named ESM chunk. Update only that
 reviewed chunk pair in the exact package allowlist; retain stale/unreviewed-path
-rejection. The actual rebuilt package is verified in privacy tests. Include both
-policy and public-package verifier source in that test coverage and append its
-LCOV to the existing combined report, so no changed executable is omitted.
+rejection. The actual rebuilt package is verified by `test:public-package` after installation
+and build; the dependency-free `test:privacy` remains a pre-install check. Include
+both policy and public-package verifier source in the integration coverage and
+append its LCOV to the existing combined report, so no changed executable is
+omitted. CI first exposed the integration test in the pre-install phase; preserve
+that failed run and test the dependency-free ordering explicitly.

@@ -611,6 +611,3 @@ test("sealed inventory accepts the reviewed tsup 9 declarations and rejects stal
   assert.throws(() => verifier.verifyPackagePathInventory(staleRuntime), /exact allowlist/u);
 });
 
-test("verifies the actual rebuilt public package against the exact reviewed inventory", () => {
-  require("../scripts/verify-public-package.cjs").main([]);
-});
