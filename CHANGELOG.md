@@ -9,6 +9,10 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Add explicit copied `strictValidationLimits` for trusted schema construction,
+  preserving default budgets and all strict field/data checks for complete large
+  snapshots; retain exact reviewed package inventory and installed consumers.
+
 ## [1.5.10] - 2026-12-27
 
 - Fix `validateName` and `validateDisplayName` accepting leading or trailing

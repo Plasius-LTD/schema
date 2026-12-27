@@ -599,14 +599,14 @@ test("tracked paths remain governed until their deletion is staged", (t) => {
 
 test("sealed inventory accepts the reviewed tsup 9 declarations and rejects stale chunks", () => {
   const verifier = require("../scripts/verify-public-package.cjs");
-  const inventory = EXPECTED_PACKED_PATHS.map((member) => member
-    .replace("feedback-diagnostics-BaniQAFS.d.cts", "feedback-diagnostics-BJVIG6Wd.d.cts")
-    .replace("feedback-diagnostics-CnsI0B9-.d.ts", "feedback-diagnostics-DWlXScPV.d.ts"));
+  const inventory = [...EXPECTED_PACKED_PATHS];
+  assert.ok(inventory.includes("dist/feedback-diagnostics-D3o1uNSM.d.cts"));
+  assert.ok(inventory.includes("dist/feedback-diagnostics-DAAXB-bL.d.ts"));
   assert.doesNotThrow(() => verifier.verifyPackagePathInventory(inventory));
   const stale = inventory.map((member) => member
-    .replace("feedback-diagnostics-BJVIG6Wd.d.cts", "feedback-diagnostics-BaniQAFS.d.cts"));
+    .replace("feedback-diagnostics-D3o1uNSM.d.cts", "feedback-diagnostics-BJVIG6Wd.d.cts"));
   assert.throws(() => verifier.verifyPackagePathInventory(stale), /exact allowlist/u);
   assert.throws(() => verifier.verifyPackagePathInventory([...inventory, "dist/unreviewed.d.ts"]), /exact allowlist/u);
-  const staleRuntime = inventory.map((member) => member.replace("chunk-L2Y5UBWE", "chunk-GNL2RBO5"));
+  const staleRuntime = inventory.map((member) => member.replace("chunk-4XCH3LYM", "chunk-L2Y5UBWE"));
   assert.throws(() => verifier.verifyPackagePathInventory(staleRuntime), /exact allowlist/u);
 });
