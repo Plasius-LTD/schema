@@ -9,6 +9,9 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+- Fix `validateName` and `validateDisplayName` accepting leading or trailing
+  ASCII controls that trimming previously removed (#107).
+
 ## [1.5.9] - 2026-12-25
 
 - Run declared custom validators for typed object-array members after child

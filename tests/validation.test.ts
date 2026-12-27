@@ -111,6 +111,29 @@ describe("validateCurrencyCode", () => {
   });
 });
 
+describe.each([
+  ["validateName", validateName],
+  ["validateDisplayName", validateDisplayName],
+] as const)("%s input boundaries", (_name, validate) => {
+  it("rejects every C0 control and DEL before, within, or after a name", () => {
+    for (const code of [...Array(32).keys(), 127]) {
+      const control = String.fromCharCode(code);
+      expect(validate(control + "AB")).toBe(false);
+      expect(validate("A" + control + "B")).toBe(false);
+      expect(validate("AB" + control)).toBe(false);
+    }
+  });
+
+  it("keeps ordinary trimming, Unicode marks and the trimmed length limit", () => {
+    expect(validate("  A\u0301.B-C'D  ")).toBe(true);
+    expect(validate(" " + "A".repeat(256) + " ")).toBe(true);
+    expect(validate("A".repeat(257))).toBe(false);
+    for (const value of [undefined, null, 0, {}, "", "   "]) {
+      expect(validate(value)).toBe(false);
+    }
+  });
+});
+
 describe("validateName", () => {
   it("accepts names with letters, accents, apostrophes, and hyphens", () => {
     expect(validateName("José Ángel")).toBe(true);
