@@ -331,6 +331,19 @@ Schema-level validators receive an optional, frozen
 closed discriminator distinguish omission from an explicit `null` without
 giving validation hooks access to raw field values.
 
+Trusted hosts can construct a strict schema for a larger complete snapshot with
+`strictValidationLimits: { maxNodes: 100000, maxDepth: 256 }`. Both fields are
+required positive safe integers when supplied; ceilings are 1000000 nodes and
+256 depth. Omission preserves the existing 10000-node/256-depth limits, including
+all feedback schemas. Settings are copied at construction; later mutation cannot
+increase the budget. Invalid settings throw `invalid-strict-validation-limits`
+without coercion or accessor execution. The budget applies to the safe snapshot
+and recursive unknown-field scan; every field and array member still validates.
+Overflow rejects the complete input and never truncates it. This option has no
+effect in `strip` mode. Choose it in trusted host configuration, alongside explicit
+field bounds and request/concurrency limits; never let a request choose its own
+validation budget. See [ADR0019](./docs/adrs/adr-0019-configurable-strict-validation-budgets.md).
+
 Unknown-field errors name only the schema-owned container and never echo an
 untrusted key or value. Exact identity rejects a mismatched contract type or
 version. The schemas constrain data shape; consumers must still

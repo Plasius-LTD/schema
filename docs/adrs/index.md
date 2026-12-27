@@ -20,3 +20,4 @@
 - [ADR-0017: Tokenless publication and artifact preparation](adr-0017-tokenless-publication-and-artifact-preparation.md)
 
 - [ADR-0018: Preserve reserved npm versions in tokenless releases](adr-0018-npm-version-reservations.md)
+- [ADR-0019: Explicit strict validation budgets](adr-0019-configurable-strict-validation-budgets.md)

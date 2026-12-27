@@ -96,6 +96,14 @@ export interface SchemaValidationContext {
   readonly wasProvided: (fieldName: string) => boolean;
 }
 
+/** Trusted schema-construction allocation limits for strict input validation. */
+export interface StrictValidationLimits {
+  /** Positive safe integer, at most1000000. Default10000. */
+  readonly maxNodes: number;
+  /** Positive safe integer, at most256. Default256. */
+  readonly maxDepth: number;
+}
+
 export interface SchemaOptions {
   version?: string;
   table?: string;
@@ -111,6 +119,8 @@ export interface SchemaOptions {
    * trust boundaries where silently accepting extra data would be unsafe.
    */
   unknownFields?: UnknownFieldsPolicy;
+  /** Copied once at construction; applies only when unknownFields is reject. */
+  strictValidationLimits?: StrictValidationLimits;
   /**
    * `exact` rejects a mismatched `type` or `version` after any configured
    * upgrade. The backwards-compatible default validates only their field

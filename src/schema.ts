@@ -3,6 +3,7 @@ import {
   FieldType,
   Schema,
   SchemaOptions,
+  StrictValidationLimits,
   SchemaShape,
   PIIEnforcement,
   SchemaValidationContext,
@@ -295,11 +296,34 @@ const MAX_STRICT_VALIDATION_NODES = 10_000;
 const MAX_STRICT_VALIDATION_DEPTH = 256;
 const MAX_STRICT_VALIDATION_OBJECTS = MAX_STRICT_VALIDATION_NODES;
 
+function copyStrictValidationLimits(raw: unknown): StrictValidationLimits {
+  if (raw === undefined) {
+    return Object.freeze({ maxNodes: MAX_STRICT_VALIDATION_NODES, maxDepth: MAX_STRICT_VALIDATION_DEPTH });
+  }
+  try {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)
+      || ![Object.prototype, null].includes(Object.getPrototypeOf(raw))) {
+      throw new TypeError();
+    }
+    const keys = Reflect.ownKeys(raw);
+    if (keys.length !== 2 || !keys.includes("maxNodes") || !keys.includes("maxDepth")) throw new TypeError();
+    const nodes = Object.getOwnPropertyDescriptor(raw, "maxNodes");
+    const depth = Object.getOwnPropertyDescriptor(raw, "maxDepth");
+    if (!nodes || !depth || !nodes.enumerable || !depth.enumerable
+      || !("value" in nodes) || !("value" in depth)
+      || !Number.isSafeInteger(nodes.value) || nodes.value <= 0 || nodes.value > 1000000
+      || !Number.isSafeInteger(depth.value) || depth.value <= 0 || depth.value > 256) throw new TypeError();
+    return Object.freeze({ maxNodes: nodes.value as number, maxDepth: depth.value as number });
+  } catch {
+    throw new TypeError("invalid-strict-validation-limits");
+  }
+}
+
 type StrictInputSnapshot =
   | { valid: true; value: Record<string, any> }
   | { valid: false };
 
-function snapshotStrictInput(input: object): StrictInputSnapshot {
+function snapshotStrictInput(input: object, limits: StrictValidationLimits): StrictInputSnapshot {
   const snapshot: Record<string, any> = Array.isArray(input) ? [] : {};
   const pending: Array<{
     source: object;
@@ -316,8 +340,8 @@ function snapshotStrictInput(input: object): StrictInputSnapshot {
         continue;
       }
       if (
-        visitedNodes > MAX_STRICT_VALIDATION_NODES ||
-        current.depth > MAX_STRICT_VALIDATION_DEPTH
+        visitedNodes > limits.maxNodes ||
+        current.depth > limits.maxDepth
       ) {
         return { valid: false };
       }
@@ -336,7 +360,7 @@ function snapshotStrictInput(input: object): StrictInputSnapshot {
       }
 
       const ownKeys = Reflect.ownKeys(current.source);
-      if (visitedNodes + ownKeys.length > MAX_STRICT_VALIDATION_NODES) {
+      if (visitedNodes + ownKeys.length > limits.maxNodes) {
         return { valid: false };
       }
 
@@ -358,7 +382,7 @@ function snapshotStrictInput(input: object): StrictInputSnapshot {
           !("value" in lengthDescriptor) ||
           !Number.isSafeInteger(lengthDescriptor.value) ||
           lengthDescriptor.value < 0 ||
-          lengthDescriptor.value > MAX_STRICT_VALIDATION_NODES
+          lengthDescriptor.value > limits.maxNodes
         ) {
           return { valid: false };
         }
@@ -1244,6 +1268,7 @@ export function createSchema<S extends SchemaShape>(
     schemaUpgrade: undefined,
   }
 ): Schema<S> {
+  const strictLimits = copyStrictValidationLimits(options.strictValidationLimits);
   const systemFields = {
     type: field.string().immutable().system(),
     version: field.string().immutable().system().validator(validateSemVer),
@@ -1278,7 +1303,7 @@ export function createSchema<S extends SchemaShape>(
       }
       let strictInputSnapshot: Record<string, any> | undefined;
       if (options.unknownFields === "reject") {
-        const snapshot = snapshotStrictInput(input);
+        const snapshot = snapshotStrictInput(input, strictLimits);
         if (!snapshot.valid) {
           return {
             valid: false,
@@ -1294,7 +1319,7 @@ export function createSchema<S extends SchemaShape>(
         }
         strictInputSnapshot = snapshot.value;
         const scanState: UnknownFieldScanState = {
-          remainingObjects: MAX_STRICT_VALIDATION_OBJECTS,
+          remainingObjects: strictLimits.maxNodes,
           limitExceeded: false,
         };
         let locations: string[];
