@@ -9,6 +9,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-27
+
 - Add explicit copied `strictValidationLimits` for trusted schema construction,
   preserving default budgets and all strict field/data checks for complete large
   snapshots; retain exact reviewed package inventory and installed consumers.
@@ -475,7 +477,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.10...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.6.0...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.0
 [1.0.13]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.13
 [1.0.17]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.17
@@ -527,3 +529,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.5.8]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.8
 [1.5.9]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.9
 [1.5.10]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.10
+[1.6.0]: https://github.com/Plasius-LTD/schema/releases/tag/v1.6.0
