@@ -34,8 +34,10 @@ validateDisplayName("Player 2"); // true
 validateName("Player 2"); // false
 ```
 
-Both validators reject empty values, control characters, unsupported symbols,
-and values longer than 256 characters.
+Both validators reject ASCII controls (U+0000–U+001F and U+007F) anywhere
+in the original input, including leading or trailing tabs and line breaks.
+They trim surrounding spaces before rejecting empty values, unsupported
+symbols and values longer than 256 characters.
 
 ## Packaging policy (template baseline)
 
