@@ -9,6 +9,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [1.5.10] - 2026-12-27
+
 - Fix `validateName` and `validateDisplayName` accepting leading or trailing
   ASCII controls that trimming previously removed (#107).
 
@@ -469,7 +471,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.9...HEAD
+[Unreleased]: https://github.com/Plasius-LTD/schema/compare/v1.5.10...HEAD
 [1.0.0]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.0
 [1.0.13]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.13
 [1.0.17]: https://github.com/Plasius-LTD/schema/releases/tag/v1.0.17
@@ -520,3 +522,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [1.5.7]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.7
 [1.5.8]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.8
 [1.5.9]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.9
+[1.5.10]: https://github.com/Plasius-LTD/schema/releases/tag/v1.5.10
