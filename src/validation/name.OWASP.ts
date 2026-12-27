@@ -1,17 +1,17 @@
 function validateNameLike(value: unknown, pattern: RegExp): boolean {
   if (typeof value !== "string") return false;
 
-  // Check the original input because trim() removes some ASCII controls.
-  for (const ch of value) {
-    const cp = ch.codePointAt(0)!;
-    if ((cp >= 0x00 && cp <= 0x1F) || cp === 0x7F) return false;
-  }
-
   const trimmed = value.trim();
   if (trimmed.length === 0) return false;
 
   // Limit length (ISO guidance: max 256 is typical)
   if (trimmed.length > 256) return false;
+
+  // Check the original input because trim() removes some ASCII controls.
+  for (const ch of value) {
+    const cp = ch.codePointAt(0)!;
+    if ((cp >= 0x00 && cp <= 0x1F) || cp === 0x7F) return false;
+  }
 
   if (!pattern.test(trimmed)) return false;
 
